@@ -42,15 +42,30 @@ Der Hobbit;J. R. R. Tolkien;5;Fantasy,Klassiker;Pool;2024-01-15;https://…
 
 ## Cloud-Sync (privat, optional)
 
-Die App kann deine Bücher automatisch in einem **privaten GitHub-Repo in deinem Konto** sichern – nur du hast mit deinem Token Zugriff:
+Die App kann deine Bücher in einer **Firestore-Datenbank in deinem eigenen Firebase-Projekt** (Google, kostenloser Spark-Plan, keine Kreditkarte nötig) sichern. Zugriff hat ausschließlich dein Google-Konto – erzwungen durch Firestore Security Rules, nicht durch einen Token.
 
-1. **Privates Repo anlegen:** [github.com/new](https://github.com/new) → Name z. B. `2breadomized-daten`, Sichtbarkeit **Private** (leer, ohne README).
-2. **Token erstellen:** [Fine-grained Token](https://github.com/settings/personal-access-tokens/new) → Repository access: *Only select repositories* → dein Daten-Repo → Permissions → **Contents: Read and write** → Generate.
-3. **In der App:** Cloud-Icon ☁️ oben rechts → Nutzername, Repo und Token eintragen → **Verbinden**.
+Einrichtung (einmalig, 5 Schritte – dieselbe Anleitung zeigt die App im Cloud-Dialog ☁️ oben rechts):
 
-Danach wird nach jeder Änderung automatisch hochgeladen (abschaltbar). Auf einem zweiten Gerät einfach dasselbe eintragen – Bücher werden beim Start zusammengeführt (neuere Bearbeitung gewinnt, gelöschte Bücher bleiben gelöscht).
+1. **Firebase-Projekt anlegen:** [console.firebase.google.com](https://console.firebase.google.com) → „Projekt hinzufügen“ (z. B. `2breadomized`).
+2. **Google-Anmeldung:** Build → Authentication → „Get started“ → Anbieter **Google** aktivieren; danach unter Settings → „Authorized domains“ die Pages-Domain (`<nutzer>.github.io`) hinzufügen.
+3. **Datenbank:** Build → Firestore Database → „Datenbank erstellen“ (Produktionsmodus, Standort z. B. `europe-west3`).
+4. **Regeln setzen** (Firestore → Regeln → ersetzen → Veröffentlichen) – damit darf *nur dein Konto* lesen/schreiben:
 
-Das Token gilt nur für dieses eine Repo, wird nur im Browser gespeichert und niemals übertragen außer an `api.github.com`. Der App-Link selbst bleibt für jeden offen, enthält aber keinerlei Daten.
+   ```txt
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /users/{uid}/{document=**} {
+         allow read, write: if request.auth != null
+           && request.auth.uid == uid;
+       }
+     }
+   }
+   ```
+
+5. **Verbinden:** Projekteinstellungen → Ihre Apps → Web-App hinzufügen → Block `firebaseConfig` kopieren → in der App im Cloud-Dialog einfügen → „Mit Google anmelden“.
+
+Danach synchronisiert die App automatisch nach jeder Änderung (abschaltbar); beim Start wird abgeglichen – neuere Bearbeitungen gewinnen, gelöschte Bücher bleiben gelöscht (Tombstone-Merge). Sehr große Cover (> ~900 KB) bleiben der Einfachheit halber lokal im jeweiligen Browser.
 
 ## Technik
 

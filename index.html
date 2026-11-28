@@ -295,6 +295,11 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
   background: var(--md-sys-color-surface-container-high);
   padding: 1px 5px; border-radius: 6px; font-size: 12px;
 }
+.cloud-help pre {
+  background: var(--md-sys-color-surface-container-high);
+  padding: 10px 12px; border-radius: 8px; overflow-x: auto; font-size: 11px;
+  margin: 6px 0;
+}
 @media (max-width: 600px) {
   .brand .app-title { font-size: 18px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
@@ -319,7 +324,7 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
       <span class="app-title">2BReadomized</span>
     </div>
     <div class="topbar-actions">
-      <md-icon-button id="cloudBtn" aria-label="Cloud-Sync einrichten" title="Cloud-Sync (privat)">
+      <md-icon-button id="cloudBtn" aria-label="Cloud-Sync (Google)" title="Cloud-Sync (Google)">
         <md-icon id="cloudIcon">cloud_off</md-icon>
       </md-icon-button>
       <md-icon-button id="randomBtn" aria-label="Zufälliges Buch aus dem Pool anzeigen" title="Zufällig aus Pool">
@@ -525,43 +530,51 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
 
 <!-- Dialog: Cloud-Sync -->
 <md-dialog id="cloudDialog">
-  <div slot="headline">Cloud-Sync (privat)</div>
+  <div slot="headline">Cloud-Sync (Google)</div>
   <div slot="content">
     <div class="dialog-form">
       <div class="cloud-status" id="cloudStatus"></div>
-      <md-outlined-text-field id="cloudOwner" label="GitHub-Nutzername"></md-outlined-text-field>
-      <md-outlined-text-field id="cloudRepo" label="Privates Daten-Repository" supporting-text="z. B. 2breadomized-daten (muss privat sein)"></md-outlined-text-field>
-      <md-outlined-text-field id="cloudToken" label="GitHub Token (fine-grained)" type="password"></md-outlined-text-field>
-      <label class="skip-row">
-        <md-switch id="cloudAuto" checked></md-switch>
-        Automatisch synchronisieren (nach jeder Änderung hochladen)
-      </label>
+      <md-outlined-text-field id="cloudConfigField" label="firebaseConfig" type="textarea" rows="6" supporting-text="Firebase Console → Projekteinstellungen → Ihre Apps → SDK-Setup und Konfiguration → Config"></md-outlined-text-field>
       <div class="cloud-actions-row">
-        <md-filled-button id="cloudSaveBtn">
-          <md-icon slot="icon">cloud_sync</md-icon>
-          Verbinden
+        <md-filled-button id="cloudConnectBtn">
+          <md-icon slot="icon">login</md-icon>
+          Mit Google anmelden
         </md-filled-button>
+        <md-outlined-button id="cloudPullBtn">
+          <md-icon slot="icon">sync</md-icon>
+          Abgleichen
+        </md-outlined-button>
         <md-outlined-button id="cloudPushBtn">
           <md-icon slot="icon">upload</md-icon>
           Hochladen
         </md-outlined-button>
-        <md-outlined-button id="cloudPullBtn">
-          <md-icon slot="icon">download</md-icon>
-          Herunterladen
-        </md-outlined-button>
         <md-text-button id="cloudDisconnectBtn" class="hidden">
-          <md-icon slot="icon">link_off</md-icon>
-          Trennen
+          <md-icon slot="icon">logout</md-icon>
+          Abmelden
         </md-text-button>
       </div>
+      <label class="skip-row">
+        <md-switch id="cloudAuto" checked></md-switch>
+        Automatisch synchronisieren
+      </label>
       <details class="cloud-help">
-        <summary>Einrichtung in 3 Schritten</summary>
+        <summary>Einrichtung in 5 Schritten (einmalig)</summary>
         <ol>
-          <li>Privates Repo anlegen: <b>github.com/new</b> → Name z. B. <code>2breadomized-daten</code>, Sichtbarkeit <b>Private</b> (leer, ohne README).</li>
-          <li>Token erstellen: <b>github.com/settings/personal-access-tokens/new</b> → Repository access: <i>Only select repositories</i> → dein Daten-Repo → Permissions → Repository permissions → <i>Contents: Read and write</i> → Generate.</li>
-          <li>Hier Nutzername, Repo und Token eintragen → <b>Verbinden</b>. Deine Bücher werden zusammengeführt und als private Datei <code>books.json</code> hochgeladen.</li>
+          <li><b>console.firebase.google.com</b> → „Projekt hinzufügen“ (z. B. 2breadomized), Google Analytics optional. Kostenloser Spark-Plan, keine Kreditkarte nötig.</li>
+          <li><b>Build → Authentication</b> → „Get started“ → Anbieter <b>Google</b> aktivieren → Speichern. Danach: Settings → „Authorized domains“ → <b>Domain hinzufügen</b> → <code>simonwalk78-beep.github.io</code>.</li>
+          <li><b>Build → Firestore Database</b> → „Datenbank erstellen“ → Standort z. B. <code>europe-west3</code> → Produktionsmodus.</li>
+          <li>Firestore → Tab <b>Regeln</b> → komplett ersetzen durch:<pre>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null
+        &amp;&amp; request.auth.uid == uid;
+    }
+  }
+}</pre> → „Veröffentlichen“. Damit darf ausschließlich dein Google-Konto diese Daten lesen und schreiben.</li>
+          <li>⚙️ <b>Projekteinstellungen</b> → „Ihre Apps“ → Web-App hinzufügen (&lt;/&gt;-Symbol) → den Block <code>firebaseConfig</code> kopieren und oben einfügen → „Mit Google anmelden“.</li>
         </ol>
-        <p>Das Token gilt nur für dieses eine Repo, wird nur in diesem Browser gespeichert und niemals an Dritte gesendet. Ohne dein Token kann niemand die Daten lesen – auch nicht über den App-Link.</p>
+        <p>Deine Bücher liegen dann als Firestore-Dokumente in deinem eigenen Projekt, verschlüsselt bei Google, abrufbar nur nach Google-Login mit genau deinem Konto. Ein Token muss nicht mehr verwaltet werden.</p>
       </details>
     </div>
   </div>
@@ -569,6 +582,8 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
     <md-text-button id="cloudCloseBtn">Schließen</md-text-button>
   </div>
 </md-dialog>
+
+
 
 <div class="snackbar" id="snackbar">
   <span id="snackMsg"></span>
@@ -1228,10 +1243,14 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
     });
   }
 
-  /* ---------- Cloud-Sync (privates GitHub-Repo) ---------- */
+  /* ---------- Cloud-Sync (Firebase, Google-Login) ---------- */
   const CLOUD_KEY = '2breadomized-cloud';
   const TOMB_KEY = '2breadomized-tombstones';
+  const FB_BASE = 'https://www.gstatic.com/firebasejs/11.10.0';
   let cloudConfig = null;
+  let cloudUser = null;
+  let fb = null;
+  let remoteSnapshot = new Map();
   let cloudSyncTimer = null;
   let cloudBusy = false;
 
@@ -1250,28 +1269,27 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
     try { localStorage.setItem(TOMB_KEY, JSON.stringify(t.slice(-500))); } catch (e) { /* ignore */ }
   }
 
-  function cloudApi(path, opts) {
-    opts = opts || {};
-    opts.headers = Object.assign({
-      'Authorization': 'Bearer ' + cloudConfig.token,
-      'Accept': 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28'
-    }, opts.headers || {});
-    return fetch('https://api.github.com/repos/' + encodeURIComponent(cloudConfig.owner) + '/' +
-      encodeURIComponent(cloudConfig.repo) + '/contents/' + path, opts);
+  function parseFirebaseConfig(text) {
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('Keine {...}-Konfiguration erkannt.');
+    try { return JSON.parse(m[0]); }
+    catch (e) { return Function('"use strict"; return (' + m[0] + ')')(); }
   }
 
-  function b64encodeUtf8(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
-  }
-  function b64decodeUtf8(b64) {
-    const bin = atob(String(b64 || '').replace(/\s/g, ''));
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
+  async function ensureFirebase() {
+    if (fb) return fb;
+    if (!cloudConfig || !cloudConfig.cfg) throw new Error('Kein firebaseConfig gespeichert.');
+    const appMod = await import(FB_BASE + '/firebase-app.js');
+    const authMod = await import(FB_BASE + '/firebase-auth.js');
+    const fsMod = await import(FB_BASE + '/firebase-firestore.js');
+    const app = appMod.initializeApp(cloudConfig.cfg);
+    fb = {
+      app: app,
+      auth: authMod.getAuth(app),
+      db: fsMod.getFirestore(app),
+      m: { auth: authMod, fs: fsMod }
+    };
+    return fb;
   }
 
   function setCloudIcon(state) {
@@ -1284,18 +1302,7 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
   function cloudStatusText(msg) { $('cloudStatus').textContent = msg; }
   function bookUpdatedAt(b) { return b.updatedAt || b.createdAt || ''; }
 
-  function buildCloudPayload() {
-    return {
-      version: 1,
-      app: '2BReadomized',
-      savedAt: nowIso(),
-      books: books.map(function (b) { return Object.assign({}, b); }),
-      deleted: tombstones()
-    };
-  }
-
   function mergeCloudPayload(remote) {
-    const remoteBooks = remote.books || [];
     const tmap = new Map();
     tombstones().forEach(function (t) { tmap.set(t.id, t); });
     (remote.deleted || []).forEach(function (t) {
@@ -1305,48 +1312,66 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
     const mergedTomb = Array.from(tmap.values());
 
     const byId = new Map(books.map(function (b) { return [b.id, b]; }));
-    remoteBooks.forEach(function (rb) {
+    (remote.books || []).forEach(function (rb) {
       const t = tmap.get(rb.id);
       if (t && (t.at || '') >= bookUpdatedAt(rb)) return;
       const lb = byId.get(rb.id);
       if (!lb) byId.set(rb.id, rb);
       else if (bookUpdatedAt(rb) > bookUpdatedAt(lb)) byId.set(rb.id, rb);
     });
-    return { books: Array.from(byId.values()), tombstones: mergedTomb };
+    const removedIds = [];
+    byId.forEach(function (b, id) {
+      const t = tmap.get(id);
+      if (t && (t.at || '') >= bookUpdatedAt(b)) {
+        byId.delete(id);
+        removedIds.push(id);
+      }
+    });
+    return { books: Array.from(byId.values()), tombstones: mergedTomb, removedIds: removedIds };
   }
 
-  async function cloudPush(silent) {
-    if (!cloudConfig) { if (!silent) showSnack('Cloud ist nicht verbunden.'); return false; }
+  function sanitizeForCloud(b) {
+    const clean = Object.assign({}, b);
+    clean.coverLocalOnly = false;
+    if (clean.cover && String(clean.cover).indexOf('data:') === 0 && clean.cover.length > 900000) {
+      clean.cover = '';
+      clean.coverLocalOnly = true;
+    }
+    return clean;
+  }
+
+  async function cloudPullAndMerge(silent) {
+    if (!fb || !cloudUser) { if (!silent) showSnack('Nicht mit der Cloud angemeldet.'); return false; }
     if (cloudBusy) return false;
     cloudBusy = true;
     setCloudIcon('busy');
     try {
-      let sha = null;
-      try {
-        const res = await cloudApi('books.json?ref=' + encodeURIComponent(cloudConfig.branch || 'main'));
-        if (res.ok) { const j = await res.json(); sha = j.sha; }
-      } catch (e) { /* Datei existiert noch nicht */ }
-      const body = {
-        message: '2BReadomized Sync ' + nowIso(),
-        content: b64encodeUtf8(JSON.stringify(buildCloudPayload(), null, 2)),
-        branch: cloudConfig.branch || 'main'
-      };
-      if (sha) body.sha = sha;
-      const put = await cloudApi('books.json', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+      const fs = fb.m.fs;
+      const snap = await fs.getDocs(fs.collection(fb.db, 'users', cloudUser.uid, 'books'));
+      const remoteBooks = [];
+      remoteSnapshot = new Map();
+      snap.forEach(function (d) {
+        const b = d.data();
+        remoteBooks.push(b);
+        remoteSnapshot.set(b.id, bookUpdatedAt(b));
       });
-      if (!put.ok) {
-        const msg = put.status === 401 ? 'Token ungültig (401).'
-          : put.status === 403 ? 'Keine Berechtigung (403) – Contents: Read and write prüfen.'
-          : 'HTTP ' + put.status;
-        throw new Error(msg);
+      let remoteDeleted = [];
+      const metaSnap = await fs.getDoc(fs.doc(fb.db, 'users', cloudUser.uid, 'meta', 'tombstones'));
+      if (metaSnap.exists()) remoteDeleted = metaSnap.data().deleted || [];
+
+      const merged = mergeCloudPayload({ books: remoteBooks, deleted: remoteDeleted });
+      books = merged.books;
+      try { localStorage.setItem(TOMB_KEY, JSON.stringify(merged.tombstones.slice(-500))); } catch (e) { /* ignore */ }
+      for (const b of books) await dbPut(b);
+      for (const id of merged.removedIds) {
+        await dbDelete(id);
+        remoteSnapshot.delete(id);
       }
       cloudConfig.lastSync = nowIso();
       saveCloudConfig();
       setCloudIcon('done');
-      if (!silent) showSnack('Hochgeladen: ' + books.length + ' Bücher.');
+      render();
+      if (!silent) showSnack('Abgeglichen: ' + books.length + ' Bücher.');
       return true;
     } catch (e) {
       setCloudIcon('error');
@@ -1357,35 +1382,38 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
     }
   }
 
-  async function cloudPullAndMerge(silent) {
-    if (!cloudConfig) { if (!silent) showSnack('Cloud ist nicht verbunden.'); return false; }
+  async function cloudPush(silent) {
+    if (!fb || !cloudUser) { if (!silent) showSnack('Nicht mit der Cloud angemeldet.'); return false; }
     if (cloudBusy) return false;
     cloudBusy = true;
     setCloudIcon('busy');
     try {
-      const res = await cloudApi('books.json?ref=' + encodeURIComponent(cloudConfig.branch || 'main'));
-      if (res.status === 404) {
-        setCloudIcon('done');
-        if (!silent) showSnack('Cloud ist leer – nutze „Hochladen“.');
-        return false;
+      const fs = fb.m.fs;
+      let writes = 0, warnings = 0;
+      for (const b of books) {
+        if (remoteSnapshot.get(b.id) === bookUpdatedAt(b)) continue;
+        const clean = sanitizeForCloud(b);
+        if (clean.coverLocalOnly) warnings++;
+        await fs.setDoc(fs.doc(fb.db, 'users', cloudUser.uid, 'books', b.id), clean);
+        remoteSnapshot.set(b.id, bookUpdatedAt(b));
+        writes++;
       }
-      if (!res.ok) {
-        const msg = res.status === 401 ? 'Token ungültig (401).'
-          : res.status === 403 ? 'Keine Berechtigung (403).'
-          : 'HTTP ' + res.status;
-        throw new Error(msg);
+      const tombs = tombstones();
+      for (const t of tombs) {
+        if (!remoteSnapshot.has(t.id)) continue;
+        await fs.deleteDoc(fs.doc(fb.db, 'users', cloudUser.uid, 'books', t.id));
+        remoteSnapshot.delete(t.id);
+        writes++;
       }
-      const j = await res.json();
-      const remote = JSON.parse(b64decodeUtf8(j.content || ''));
-      const merged = mergeCloudPayload(remote);
-      books = merged.books;
-      try { localStorage.setItem(TOMB_KEY, JSON.stringify(merged.tombstones.slice(-500))); } catch (e) { /* ignore */ }
-      for (const b of books) await dbPut(b);
+      await fs.setDoc(fs.doc(fb.db, 'users', cloudUser.uid, 'meta', 'tombstones'), { deleted: tombs });
       cloudConfig.lastSync = nowIso();
       saveCloudConfig();
       setCloudIcon('done');
-      render();
-      if (!silent) showSnack('Abgeglichen: ' + books.length + ' Bücher.');
+      if (!silent || warnings) {
+        let msg = 'Cloud aktualisiert (' + writes + ' Änderungen).';
+        if (warnings) msg += ' ' + warnings + ' Cover zu groß – bleiben nur lokal.';
+        showSnack(msg);
+      }
       return true;
     } catch (e) {
       setCloudIcon('error');
@@ -1402,58 +1430,77 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
     cloudSyncTimer = setTimeout(function () { cloudPush(true); }, 2000);
   }
 
-  function updateCloudUi() {
-    if (cloudConfig) {
-      $('cloudOwner').value = cloudConfig.owner;
-      $('cloudRepo').value = cloudConfig.repo;
-      $('cloudToken').value = cloudConfig.token;
-      $('cloudAuto').checked = !!cloudConfig.auto;
-      $('cloudDisconnectBtn').classList.remove('hidden');
-      cloudStatusText('Verbunden mit ' + cloudConfig.owner + '/' + cloudConfig.repo +
-        (cloudConfig.lastSync ? ' · Letzter Abgleich: ' + new Date(cloudConfig.lastSync).toLocaleString('de-DE') : ''));
-      setCloudIcon('done');
-    } else {
-      $('cloudDisconnectBtn').classList.add('hidden');
-      cloudStatusText('Nicht verbunden. Deine Bücher liegen nur lokal in diesem Browser.');
-      setCloudIcon('off');
-    }
-  }
-
-  async function cloudConnect() {
-    const owner = $('cloudOwner').value.trim();
-    const repo = $('cloudRepo').value.trim();
-    const token = $('cloudToken').value.trim();
-    if (!owner || !repo || !token) {
-      cloudStatusText('Bitte Nutzername, Repo und Token ausfüllen.');
-      return;
-    }
-    cloudConfig = { owner: owner, repo: repo, token: token, auto: $('cloudAuto').checked, lastSync: null };
-    setCloudIcon('busy');
-    cloudStatusText('Verbindung wird getestet …');
+  async function cloudSignIn() {
     try {
-      const res = await cloudApi('books.json');
-      if (res.status === 401) throw new Error('Token ungültig (401).');
-      if (res.status === 403) throw new Error('Kein Zugriff auf das Repo (403) – Token-Repo und Contents-Berechtigung prüfen.');
-      if (!res.ok && res.status !== 404) throw new Error('HTTP ' + res.status);
-      saveCloudConfig();
-      updateCloudUi();
-      cloudStatusText('Verbindung ok – synchronisiere …');
+      cloudStatusText('Firebase wird geladen …');
+      await ensureFirebase();
+      if (!cloudUser) {
+        const provider = new fb.m.auth.GoogleAuthProvider();
+        const cred = await fb.m.auth.signInWithPopup(fb.auth, provider);
+        cloudUser = cred.user;
+      }
+      setCloudIcon('busy');
+      cloudStatusText('Angemeldet als ' + (cloudUser.email || cloudUser.uid) + ' – synchronisiere …');
       await cloudPullAndMerge(true);
       await cloudPush(true);
       updateCloudUi();
       showSnack('Cloud verbunden – ' + books.length + ' Bücher privat gesichert.');
     } catch (e) {
-      cloudConfig = null;
-      setCloudIcon('error');
-      cloudStatusText('Fehler: ' + e.message);
+      setCloudIcon(cloudUser ? 'done' : 'off');
+      cloudStatusText('Fehler: ' + (e.message || e.code || e));
     }
   }
 
-  function cloudDisconnect() {
-    cloudConfig = null;
-    try { localStorage.removeItem(CLOUD_KEY); } catch (e) { /* ignore */ }
+  async function cloudSignOut() {
+    if (fb) { try { await fb.m.auth.signOut(fb.auth); } catch (e) { /* ignore */ } }
+    cloudUser = null;
+    remoteSnapshot = new Map();
     updateCloudUi();
-    showSnack('Cloud getrennt. Lokale Bücher bleiben erhalten.');
+    showSnack('Abgemeldet. Lokale Bücher bleiben erhalten.');
+  }
+
+  function cloudConnect() {
+    const raw = $('cloudConfigField').value.trim();
+    try {
+      if (raw) {
+        const cfg = parseFirebaseConfig(raw);
+        cloudConfig = Object.assign(cloudConfig || {}, {
+          cfg: cfg,
+          auto: $('cloudAuto').checked,
+          lastSync: cloudConfig ? cloudConfig.lastSync : null
+        });
+        saveCloudConfig();
+        fb = null;
+      } else if (!cloudConfig || !cloudConfig.cfg) {
+        cloudStatusText('Bitte zuerst firebaseConfig einfügen (Anleitung unten).');
+        return;
+      }
+      cloudSignIn();
+    } catch (e) {
+      cloudStatusText('Konfiguration unlesbar: ' + e.message);
+    }
+  }
+
+  function updateCloudUi() {
+    if (cloudConfig && cloudConfig.cfg) {
+      $('cloudConfigField').value = JSON.stringify(cloudConfig.cfg, null, 2);
+    }
+    $('cloudAuto').checked = !!(cloudConfig && cloudConfig.auto);
+    if (cloudUser) {
+      $('cloudConnectBtn').classList.add('hidden');
+      $('cloudDisconnectBtn').classList.remove('hidden');
+      cloudStatusText('Angemeldet als ' + (cloudUser.email || cloudUser.uid) +
+        (cloudConfig.lastSync ? ' · Letzter Abgleich: ' + new Date(cloudConfig.lastSync).toLocaleString('de-DE') : '') +
+        '. Nur dieses Konto kann die Daten lesen.');
+      setCloudIcon('done');
+    } else {
+      $('cloudConnectBtn').classList.remove('hidden');
+      $('cloudDisconnectBtn').classList.add('hidden');
+      cloudStatusText(cloudConfig && cloudConfig.cfg
+        ? 'Konfiguration gespeichert – bitte anmelden.'
+        : 'Nicht verbunden. Deine Bücher liegen nur lokal in diesem Browser.');
+      setCloudIcon('off');
+    }
   }
 
   /* ---------- Tabs / Sortierung ---------- */
@@ -1480,10 +1527,21 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
 
     render();
 
-    if (cloudConfig) {
+    if (cloudConfig && cloudConfig.cfg) {
       setCloudIcon('busy');
-      cloudPullAndMerge(true).then(function (ok) {
-        if (ok && cloudConfig && cloudConfig.auto) cloudPush(true);
+      ensureFirebase().then(function (f) {
+        f.m.auth.onAuthStateChanged(f.auth, function (user) {
+          cloudUser = user || null;
+          if (cloudUser) {
+            cloudPullAndMerge(true).then(function (ok) {
+              if (ok && cloudConfig && cloudConfig.auto) cloudPush(true);
+            });
+          }
+          updateCloudUi();
+        });
+      }).catch(function (e) {
+        setCloudIcon('error');
+        cloudStatusText('Firebase-Fehler: ' + e.message);
       });
     }
 
@@ -1596,10 +1654,10 @@ md-dialog [slot="content"] { padding: 12px 24px 8px; }
     /* Cloud-Sync */
     $('cloudBtn').addEventListener('click', function () { updateCloudUi(); $('cloudDialog').show(); });
     $('cloudCloseBtn').addEventListener('click', function () { $('cloudDialog').close('close'); });
-    $('cloudSaveBtn').addEventListener('click', cloudConnect);
-    $('cloudPushBtn').addEventListener('click', function () { cloudPush(false); });
+    $('cloudConnectBtn').addEventListener('click', cloudConnect);
     $('cloudPullBtn').addEventListener('click', function () { cloudPullAndMerge(false); });
-    $('cloudDisconnectBtn').addEventListener('click', cloudDisconnect);
+    $('cloudPushBtn').addEventListener('click', function () { cloudPush(false); });
+    $('cloudDisconnectBtn').addEventListener('click', cloudSignOut);
     $('cloudAuto').addEventListener('change', function () {
       if (cloudConfig) { cloudConfig.auto = $('cloudAuto').checked; saveCloudConfig(); }
     });
