@@ -40,6 +40,18 @@ Der Hobbit;J. R. R. Tolkien;5;Fantasy,Klassiker;Pool;2024-01-15;https://…
 - Vor dem Import werden mögliche **Duplikate** (gleicher Titel + Autor, bereits vorhanden oder doppelt in der Datei) aufgelistet; per Checkbox lassen sie sich überspringen
 - Bewertung akzeptiert `5`, `4,5` oder `4/5` und wird auf 0–5 begrenzt
 
+## Cloud-Sync (privat, optional)
+
+Die App kann deine Bücher automatisch in einem **privaten GitHub-Repo in deinem Konto** sichern – nur du hast mit deinem Token Zugriff:
+
+1. **Privates Repo anlegen:** [github.com/new](https://github.com/new) → Name z. B. `2breadomized-daten`, Sichtbarkeit **Private** (leer, ohne README).
+2. **Token erstellen:** [Fine-grained Token](https://github.com/settings/personal-access-tokens/new) → Repository access: *Only select repositories* → dein Daten-Repo → Permissions → **Contents: Read and write** → Generate.
+3. **In der App:** Cloud-Icon ☁️ oben rechts → Nutzername, Repo und Token eintragen → **Verbinden**.
+
+Danach wird nach jeder Änderung automatisch hochgeladen (abschaltbar). Auf einem zweiten Gerät einfach dasselbe eintragen – Bücher werden beim Start zusammengeführt (neuere Bearbeitung gewinnt, gelöschte Bücher bleiben gelöscht).
+
+Das Token gilt nur für dieses eine Repo, wird nur im Browser gespeichert und niemals übertragen außer an `api.github.com`. Der App-Link selbst bleibt für jeden offen, enthält aber keinerlei Daten.
+
 ## Technik
 
 - Eine einzige `index.html` – kein Build-Schritt, keine Abhängigkeiten außer den Material-Web-CDN-Modulen (`@material/web`) und Google Fonts
